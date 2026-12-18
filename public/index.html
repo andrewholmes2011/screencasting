@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EduCore // HUD — Student</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="glyph"><i></i><i></i><i></i></span>
+    <span>EDUCORE</span>
+    <span class="slash">//</span>
+    <span class="tag">HUD</span>
+  </div>
+
+  <nav class="nav">
+    <a href="#" class="active">Live class</a>
+  </nav>
+
+  <div class="topbar-right">
+    <button class="icon-btn" id="soundBtn" type="button" title="Sound">🔇</button>
+    <div class="avatar" id="avatar">ST</div>
+  </div>
+</header>
+
+<main class="page">
+
+  <h1 id="pageTitle">Join a class</h1>
+  <p class="sub" id="pageSub">Enter the code your teacher shared with you.</p>
+
+  <div id="notice" class="notice hidden"></div>
+
+  <!-- ---------- join ---------- -->
+  <section id="joinView">
+    <div class="panel" style="max-width:460px">
+      <div class="field">
+        <label for="codeInput">Classroom code</label>
+        <input id="codeInput" class="code-input" type="text" maxlength="6" autocomplete="off"
+               spellcheck="false" placeholder="ABC123" />
+      </div>
+      <button class="btn primary" id="joinBtn" type="button" style="width:100%">Join class</button>
+    </div>
+  </section>
+
+  <!-- ---------- viewer ---------- -->
+  <section id="viewerView" class="hidden">
+    <div class="split">
+      <div>
+        <div class="stage">
+          <video id="screen" autoplay playsinline></video>
+          <div class="placeholder" id="screenPlaceholder">Waiting for teacher to start screen sharing</div>
+        </div>
+
+        <div class="btn-row" style="margin-top:12px">
+          <span class="status" id="connStatus"><span class="dot"></span><span class="label">Connecting…</span></span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn ghost sm" id="handBtn" type="button">Raise hand</button>
+          <button class="btn ghost sm" id="leaveBtn" type="button">Leave</button>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Class</h3>
+            <span class="spacer"></span>
+            <span class="badge" id="roomBadge">--</span>
+          </div>
+          <div class="stack" id="roomInfo"></div>
+        </div>
+
+        <div class="panel" id="pollPanel">
+          <div class="panel-head">
+            <h3>Poll</h3>
+            <span class="spacer"></span>
+            <span class="badge" id="pollBadge">None</span>
+          </div>
+          <div class="stack" id="pollBox">
+            <div class="empty">No active poll</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+</main>
+
+<script src="/common.js"></script>
+<script src="/student.js"></script>
+</body>
+</html>
