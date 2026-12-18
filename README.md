@@ -1,5 +1,5 @@
 # EduCore // HUD
-
+### This is a commit.
 Classroom screen sharing on Cloudflare Workers: a teacher broadcasts their screen,
 students join with a 6-character code, and the teacher gets a live device roster with
 per-device controls.
