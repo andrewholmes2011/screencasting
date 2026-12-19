@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development only. Never commit .dev.vars.
+# Production secrets are set with: wrangler secret put <NAME>
+
+SESSION_SECRET=replace-with-at-least-32-random-characters
+SFU_APP_SECRET=replace-with-realtime-app-secret
