@@ -6,13 +6,13 @@ const S = {
   force: false, serverActive: false,
   handsOn: false, audioOn: true, manage: false, last: null, paused: false,
 };
-// Quality presets. "fast" keeps the delay lowest: lower resolution, lower bitrate, and the encoder
-// drops frames or resolution under load instead of queueing them.
+// Quality presets. For text, fewer frames per second means more data per frame, so it is far sharper
+// at the same bitrate and adds no delay. Pick "Smooth" when you are playing video or animations.
 const QUALITY = {
-  fast:     { w: 1280, h: 720,  fps: 30, video: 2_500_000, hint: "motion", degrade: "maintain-framerate" },
-  balanced: { w: 1920, h: 1080, fps: 30, video: 4_000_000, hint: "motion", degrade: "balanced" },
-  // Default: full 1080p, tuned for readable text. Frames are dropped before sharpness is.
-  sharp:    { w: 1920, h: 1080, fps: 30, video: 6_000_000, hint: "detail", degrade: "maintain-resolution" },
+  sharp:    { w: 1920, h: 1080, fps: 15, video: 8_000_000,  hint: "text",   degrade: "maintain-resolution" },
+  ultra:    { w: 2560, h: 1440, fps: 10, video: 10_000_000, hint: "text",   degrade: "maintain-resolution" },
+  smooth:   { w: 1920, h: 1080, fps: 30, video: 6_000_000,  hint: "detail", degrade: "maintain-resolution" },
+  fast:     { w: 1280, h: 720,  fps: 30, video: 2_500_000,  hint: "motion", degrade: "maintain-framerate" },
 };
 const TABS = ["broadcast", "interact", "devices", "classrooms", "teachers"];
 
@@ -366,6 +366,23 @@ async function stopBroadcast() {
   S.paused = false;
   renderBroadcastUi();
 }
+
+// What the browser is really sending (helps diagnose blur): size, fps, bitrate, and why it is limited.
+let lastSent = null;
+setInterval(async () => {
+  const box = $("sendStats");
+  if (!S.pc) { box.textContent = ""; lastSent = null; return; }
+  try {
+    let v = null;
+    (await S.pc.getStats()).forEach((r) => { if (r.type === "outbound-rtp" && r.kind === "video") v = r; });
+    if (!v) return;
+    let kbps = "…";
+    if (lastSent && v.timestamp > lastSent.timestamp) kbps = Math.round(((v.bytesSent - lastSent.bytesSent) * 8) / (v.timestamp - lastSent.timestamp)) + " kbps";
+    lastSent = { bytesSent: v.bytesSent, timestamp: v.timestamp };
+    const limit = v.qualityLimitationReason && v.qualityLimitationReason !== "none" ? ` · limited by ${v.qualityLimitationReason}` : "";
+    box.textContent = `Sending ${v.frameWidth || "?"}×${v.frameHeight || "?"} · ${Math.round(v.framesPerSecond || 0)} fps · ${kbps}${limit}`;
+  } catch { /* stats unavailable */ }
+}, 2000);
 
 $("qualitySel").addEventListener("change", () => {
   if (S.stream) showError("Quality changes apply the next time you start sharing.");
