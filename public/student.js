@@ -201,10 +201,11 @@ async function subscribe() {
   }
 }
 
-// Ask the browser to play frames as soon as they arrive instead of smoothing them with a buffer.
+// Ask the browser for a small playback buffer: low delay, but still smooth.
 function lowDelay(receiver) {
-  try { if ("jitterBufferTarget" in receiver) receiver.jitterBufferTarget = 0; } catch { /* unsupported */ }
-  try { if ("playoutDelayHint" in receiver) receiver.playoutDelayHint = 0; } catch { /* unsupported */ }
+  // A small buffer (100 ms) keeps playback smooth on school Wi-Fi. Zero causes stutter and dropped frames.
+  try { if ("jitterBufferTarget" in receiver) receiver.jitterBufferTarget = 100; } catch { /* unsupported */ }
+  try { if ("playoutDelayHint" in receiver) receiver.playoutDelayHint = 0.1; } catch { /* unsupported */ }
 }
 
 // Every 2 seconds: keep the low-delay hints applied and show the current buffer + network delay.

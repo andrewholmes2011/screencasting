@@ -11,6 +11,7 @@ const S = {
 const QUALITY = {
   fast:     { w: 1280, h: 720,  fps: 30, video: 2_500_000, hint: "motion", degrade: "maintain-framerate" },
   balanced: { w: 1920, h: 1080, fps: 30, video: 4_000_000, hint: "motion", degrade: "balanced" },
+  // Default: full 1080p, tuned for readable text. Frames are dropped before sharpness is.
   sharp:    { w: 1920, h: 1080, fps: 30, video: 6_000_000, hint: "detail", degrade: "maintain-resolution" },
 };
 const TABS = ["broadcast", "interact", "devices", "classrooms", "teachers"];
@@ -270,7 +271,7 @@ async function startBroadcast() {
   if (!navigator.mediaDevices?.getDisplayMedia) {
     return showError("This browser or connection can't share the screen. Use a current Chrome, Edge or Firefox over HTTPS.");
   }
-  const q = QUALITY[$("qualitySel").value] || QUALITY.fast;
+  const q = QUALITY[$("qualitySel").value] || QUALITY.sharp;
   let stream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({

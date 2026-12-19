@@ -36,7 +36,9 @@ npm run deploy
 - Fixed: classroom code collisions now retry; WS endpoints reject non-upgrade requests.
 - Removed dead `join-from-urls.js`; teacher management merged into the dashboard.
 - Reload in the same student tab rejoins the last code (sessionStorage).
+- Student pop-out (Chrome/Edge): floating Raise hand / poll-answer buttons. Teacher pop-out: Pause screenshare, Mute all, Enable/Disable hands, End broadcast.
+- Pause screenshare shows a "paused" overlay on every student screen and pauses their video until resumed.
 - New UI: dark grid, mono labels, red accent, list rows with status pills.
 
 ## Still to verify / known limits
-Not run against a live Cloudflare account. Stream quality (teacher Broadcast tab) defaults to the lowest-delay preset. Check `src/sfu.ts` paths against the current Realtime SFU docs. Password-only auth (consider Cloudflare Access), no login rate limit, and `/api/sfu/answer` does not tie a session to a viewer.
+Not run against a live Cloudflare account. Stream quality (teacher Broadcast tab) defaults to Sharp 1080p; use Lowest delay only on weak PCs or Wi-Fi. Check `src/sfu.ts` paths against the current Realtime SFU docs. Password-only auth (consider Cloudflare Access), no login rate limit, and `/api/sfu/answer` does not tie a session to a viewer.
