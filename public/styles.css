@@ -195,3 +195,26 @@ label.inline input { width: auto; margin: 0; accent-color: var(--red); }
 .interact h2 { font-size: 1rem; margin-bottom: 4px; }
 .interact .btn { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 0.95rem; }
 :fullscreen .interact { z-index: 2147483647; }
+
+/* ---------- pop-out (floating) window ---------- */
+body.popout { overflow: auto; background-image: none; background-color: var(--bg); }
+body.popout .interact { position: static; width: 100%; min-height: 100vh; border: 0; box-shadow: none; padding: 16px; }
+body.popout .interact .btn { width: 100%; padding: 14px; font-size: 1.05rem; }
+body.popout .poll-opts { flex-direction: column; }
+body.popout .mini { display: block; padding: 14px; }
+.mini { display: none; background: var(--panel); min-height: 100vh; }
+.mini .actions { margin-top: 10px; }
+.mini .actions .btn { flex: 1 1 45%; }
+.idle-msg { color: var(--muted); font-size: 0.95rem; margin: 6px 0 0; }
+
+/* paused overlay on the student's screen */
+.pause-overlay {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(7, 11, 22, 0.97); text-align: center; padding: 24px;
+  background-image: linear-gradient(rgba(60, 90, 170, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(60, 90, 170, 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.pause-overlay h2 { font-size: clamp(1.6rem, 4vw, 2.6rem); }
+.pause-overlay p { color: var(--muted); margin: 0; }
+.pause-icon { width: 64px; height: 64px; border: 2px solid var(--red); display: flex; align-items: center; justify-content: center; gap: 9px; }
+.pause-icon::before, .pause-icon::after { content: ""; width: 9px; height: 28px; background: var(--red); }

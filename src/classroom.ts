@@ -64,6 +64,7 @@ export class ClassroomRoom {
       await this.ctx.storage.put("live", { ...body, audioTrackName: body.audioTrackName ?? null });
       // A new broadcast always starts with audio on.
       await this.ctx.storage.put("audioOn", true);
+      await this.ctx.storage.delete("paused");
       await this.notify();
       return Response.json({ ok: true });
     }
@@ -200,6 +201,16 @@ export class ClassroomRoom {
         // Removes the poll and all votes. Student screens clear the poll immediately.
         await this.ctx.storage.delete("poll");
         await this.ctx.storage.delete("votes");
+        break;
+      }
+
+      // ---------- pause: students see an overlay instead of the screen ----------
+
+      case "pause": {
+        const on = !!msg.on;
+        if (on) await this.ctx.storage.put("paused", true);
+        else await this.ctx.storage.delete("paused");
+        await this.notify();
         break;
       }
 
@@ -492,6 +503,7 @@ export class ClassroomRoom {
     const live = await this.ctx.storage.get<Live>("live");
     const forceFullscreen = (await this.ctx.storage.get<boolean>("force")) ?? false;
     const audioOn = (await this.ctx.storage.get<boolean>("audioOn")) ?? true;
+    const paused = !!live && ((await this.ctx.storage.get<boolean>("paused")) ?? false);
     return {
       type: "state",
       active: !!live,
@@ -500,6 +512,7 @@ export class ClassroomRoom {
       audioTrackName: live?.audioTrackName ?? null,
       forceFullscreen,
       audioOn,
+      paused,
       viewers: this.viewerCount(exclude),
     };
   }
@@ -538,6 +551,7 @@ export class ClassroomRoom {
       .bind(live.broadcastId)
       .run();
     await this.ctx.storage.delete("live");
+    await this.ctx.storage.delete("paused");
     await this.ctx.storage.deleteAlarm();
     await this.notify();
   }

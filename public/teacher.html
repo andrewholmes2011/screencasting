@@ -63,6 +63,11 @@
               <strong id="accessCode">—</strong>
               <small id="joinLink"></small>
             </div>
+            <div class="actions">
+              <button id="pauseBtn" class="btn ghost" type="button" disabled>Pause screenshare</button>
+              <button id="muteAllBtn" class="btn ghost" type="button" disabled>Mute all</button>
+              <button id="handsQuickBtn" class="btn ghost" type="button" disabled>Enable hands</button>
+            </div>
             <label style="margin-top:14px">Stream quality
               <select id="qualitySel">
                 <option value="fast" selected>Lowest delay (720p, 30 fps)</option>
@@ -74,6 +79,7 @@
               <button id="startBtn" class="btn primary" type="button" disabled>Start screen sharing</button>
               <button id="stopBtn" class="btn danger" type="button" disabled>End broadcast</button>
               <button id="forceBtn" class="btn ghost" type="button" disabled>Enable forced screen</button>
+              <button id="popCtlBtn" class="btn ghost" type="button">Pop out controls</button>
             </div>
             <p class="hint">Pick your screen, a window, or a tab. To include sound, tick “Share audio” in the picker. Browsers require HTTPS (or localhost).</p>
             <p id="errorBox" class="error" role="alert"></p>
@@ -166,6 +172,18 @@
       </section>
     </div>
   </main>
+
+  <!-- Mini control panel. Hidden here; shown inside the pop-out window. -->
+  <div id="miniPanel" class="mini">
+    <div class="stat-row"><span id="miniBadge" class="badge idle">Not broadcasting</span><span id="miniViewers" class="stat">0 VIEWERS</span></div>
+    <div class="actions" style="margin-top:0">
+      <button id="miniPause" class="btn ghost" type="button" disabled>Pause screenshare</button>
+      <button id="miniAudio" class="btn ghost" type="button" disabled>Mute all</button>
+      <button id="miniHands" class="btn ghost" type="button" disabled>Enable hands</button>
+      <button id="miniStop" class="btn danger" type="button" disabled>End broadcast</button>
+    </div>
+    <div class="stat-row" style="margin-top:14px"><span id="miniHandsCount" class="stat">0 HANDS RAISED</span><button id="miniLower" class="btn ghost small" type="button" disabled>Lower all</button></div>
+  </div>
 
   <script src="/common.js"></script>
   <script src="/teacher.js"></script>

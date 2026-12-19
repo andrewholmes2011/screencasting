@@ -14,6 +14,7 @@
     <a class="brand" href="/"><span data-logo></span>EDUCORE<b>CAST</b> <small>// LIVE</small></a>
     <nav class="nav"><a class="active" href="/">Watch</a></nav>
     <div class="topbar-right">
+      <button id="popBtn" class="btn ghost small hidden" type="button" title="Float the Raise hand / answer buttons in a small window">Pop out</button>
       <span id="classLabel" class="pill idle hidden"></span>
       <span id="connBadge" class="badge idle">Starting…</span>
     </div>
@@ -43,11 +44,16 @@
     <section id="liveView" class="live-wrap hidden">
       <div id="stage" class="stage">
         <video id="video" autoplay playsinline></video>
+        <div id="pauseOverlay" class="pause-overlay hidden" role="status" aria-live="polite">
+          <div class="pause-icon" aria-hidden="true"></div>
+          <h2>Screen share paused</h2>
+          <p>Your teacher paused the screen. It will come back in a moment.</p>
+        </div>
         <div class="stage-bar">
           <span><span id="liveBadge" class="badge warn">Connecting…</span> <span id="latency" class="stat"></span></span>
           <div class="actions">
             <button id="soundBtn" class="btn ghost small" type="button">Turn on sound</button>
-            <button id="fsBtn" class="btn ghost small" type="button">Full screen</button>
+            <button id="fsBtn" class="btn ghost small js-hide-in-pop" type="button">Full screen</button>
           </div>
         </div>
       </div>
@@ -61,6 +67,7 @@
       <p id="pollInfo" class="hint"></p>
     </div>
     <button id="raiseBtn" class="btn ghost hidden" type="button">Raise hand</button>
+    <p id="idleMsg" class="idle-msg hidden">Nothing to answer right now. Raise hand and poll buttons will appear here.</p>
   </section>
 
   <script src="/common.js"></script>

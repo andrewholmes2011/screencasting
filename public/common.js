@@ -42,7 +42,45 @@ function browserId() {
   return id;
 }
 
-const $ = (id) => document.getElementById(id);
+// Pop-out windows (Document Picture-in-Picture) are separate documents, so $() searches them too.
+const POP_DOCS = new Set();
+const $ = (id) => {
+  let n = document.getElementById(id);
+  if (!n) for (const d of POP_DOCS) { n = d.getElementById(id); if (n) break; }
+  return n;
+};
+
+const canPopout = () => "documentPictureInPicture" in window;
+
+/**
+ * Moves the given elements into a small always-on-top window (Chrome/Edge 116+).
+ * Everything is moved back when the window closes. Must be called from a click.
+ */
+async function openPopout(els, { width = 480, height = 300, onClose } = {}) {
+  const win = await window.documentPictureInPicture.requestWindow({ width, height });
+  document.querySelectorAll('link[rel="stylesheet"]').forEach((l) => {
+    const n = win.document.createElement("link");
+    n.rel = "stylesheet"; n.href = l.href;
+    win.document.head.appendChild(n);
+  });
+  win.document.body.className = `${document.body.className} popout`;
+  win.document.title = document.title;
+
+  const homes = els.map((el) => {
+    const marker = document.createComment("popout-home");
+    el.parentNode.insertBefore(marker, el);
+    return { el, marker };
+  });
+  POP_DOCS.add(win.document);
+  homes.forEach(({ el }) => win.document.body.appendChild(el));
+
+  win.addEventListener("pagehide", () => {
+    homes.forEach(({ el, marker }) => { if (marker.parentNode) marker.parentNode.replaceChild(el, marker); });
+    POP_DOCS.delete(win.document);
+    if (onClose) onClose();
+  });
+  return win;
+}
 
 const LOGO = `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 20V9h3v11zm5 0V4h3v16zm5 0V12h3v8zm5 0V7h3v13z" fill="#ff2d3d"/></svg>`;
 document.querySelectorAll("[data-logo]").forEach((n) => (n.innerHTML = LOGO));

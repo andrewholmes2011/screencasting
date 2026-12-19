@@ -46,6 +46,7 @@ async function joinByCode(raw) {
   sessionStorage.setItem("cb_code", code); // a reload in this tab rejoins
   $("classLabel").textContent = room.name ? `${room.name} · ${code}` : code;
   $("classLabel").classList.remove("hidden");
+  $("popBtn").classList.remove("hidden");
   connect();
   return true;
 }
@@ -87,6 +88,8 @@ function connect() {
       S.code = null;
       sessionStorage.removeItem("cb_code");
       $("classLabel").classList.add("hidden");
+      $("popBtn").classList.add("hidden");
+      if (popWin) popWin.close();
       $("interactPanel").classList.add("hidden");
       setConn("Disconnected", "warn");
       showScreen("waiting");
@@ -98,8 +101,17 @@ function connect() {
   };
 }
 
+function applyPause(paused) {
+  S.paused = !!paused;
+  $("pauseOverlay").classList.toggle("hidden", !S.paused);
+  const v = $("video");
+  if (S.paused) v.pause();
+  else if (S.publisher) v.play().catch(() => {});
+}
+
 function handleState(s) {
   S.force = !!s.forceFullscreen;
+  applyPause(s.active && s.paused);
 
   if (!s.active) {
     if (S.publisher) {
@@ -158,7 +170,7 @@ async function subscribe() {
     lowDelay(e.receiver);
     S.media.addTrack(e.track);
     setLive("Live", "live");
-    $("video").play().catch(() => {});
+    if (!S.paused) $("video").play().catch(() => {});
   };
 
   pc.onconnectionstatechange = () => {
@@ -218,12 +230,16 @@ setInterval(async () => {
 function sendMsg(obj) { if (S.ws && S.ws.readyState === WebSocket.OPEN) S.ws.send(JSON.stringify(obj)); }
 
 function renderInteract(msg) {
+  S.lastInteract = msg;
   const p = msg.poll;
   S.handsOn = !!msg.handsOn;
   S.myHand = !!msg.myHand;
   S.myVote = msg.myVote ?? null;
 
-  $("interactPanel").classList.toggle("hidden", !(p || S.handsOn));
+  const idle = !p && !S.handsOn;
+  // In the pop-out window the panel always shows, so students can see it is waiting.
+  $("interactPanel").classList.toggle("hidden", idle && !popWin);
+  $("idleMsg").classList.toggle("hidden", !idle);
   $("pollBox").classList.toggle("hidden", !p);
   $("raiseBtn").classList.toggle("hidden", !S.handsOn);
   $("raiseBtn").textContent = S.myHand ? "Lower hand" : "Raise hand";
@@ -260,6 +276,23 @@ $("soundBtn").addEventListener("click", () => {
   $("soundBtn").textContent = S.soundOn ? "Mute" : "Turn on sound";
   if (S.soundOn) $("video").play().catch(() => {});
 });
+
+// ---------- pop-out window: just the Raise hand / answer buttons, floating on top ----------
+let popWin = null;
+
+async function togglePopout() {
+  if (popWin) return popWin.close();
+  if (!canPopout()) return alert("Pop-out needs a recent Chrome or Edge on a computer.");
+  try {
+    popWin = await openPopout([$("interactPanel")], {
+      width: 340, height: 240,
+      onClose: () => { popWin = null; $("popBtn").textContent = "Pop out"; renderInteract(S.lastInteract || {}); },
+    });
+    $("popBtn").textContent = "Bring back";
+    renderInteract(S.lastInteract || {});
+  } catch (err) { console.warn("Pop-out failed", err); }
+}
+$("popBtn").addEventListener("click", togglePopout);
 
 // ---------- full screen (always user-initiated) ----------
 function enterFullScreen() {

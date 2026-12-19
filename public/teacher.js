@@ -4,7 +4,7 @@ const S = {
   code: null, stream: null, pc: null, sessionId: null,
   ws: null, wsRetry: 0, wsTimer: null, pingTimer: null,
   force: false, serverActive: false,
-  handsOn: false, audioOn: true, manage: false, last: null,
+  handsOn: false, audioOn: true, manage: false, last: null, paused: false,
 };
 // Quality presets. "fast" keeps the delay lowest: lower resolution, lower bitrate, and the encoder
 // drops frames or resolution under load instead of queueing them.
@@ -16,7 +16,9 @@ const QUALITY = {
 const TABS = ["broadcast", "interact", "devices", "classrooms", "teachers"];
 
 function showError(msg) { $("errorBox").textContent = msg || ""; }
-function setBadge(text, kind) { $("statusBadge").textContent = text; $("statusBadge").className = `badge ${kind}`; }
+function setBadge(text, kind) {
+  for (const id of ["statusBadge", "miniBadge"]) { $(id).textContent = text; $(id).className = `badge ${kind}`; }
+}
 
 // ---------- views and tabs ----------
 function showView(loggedIn, username) {
@@ -203,13 +205,47 @@ function sendPublishing() {
 function onState(s) {
   S.force = !!s.forceFullscreen;
   S.serverActive = !!s.active;
+  S.paused = !!s.paused;
+  if (s.audioOn !== undefined) S.audioOn = s.audioOn !== false;
   renderForceButton();
-  $("viewerCount").textContent = `${s.viewers} ${s.viewers === 1 ? "VIEWER" : "VIEWERS"}`;
+  const vtxt = `${s.viewers} ${s.viewers === 1 ? "VIEWER" : "VIEWERS"}`;
+  $("viewerCount").textContent = vtxt;
+  $("miniViewers").textContent = vtxt;
   renderBroadcastUi();
 }
 
 // Buttons and badge reflect both this tab's stream and what the server thinks is live.
 function renderBroadcastUi() {
+  renderBroadcastUiInner();
+  $("miniStop").disabled = $("stopBtn").disabled;
+  renderQuickControls();
+}
+
+// The same three controls live on the Broadcast tab and in the pop-out window.
+function renderQuickControls() {
+  const live = !!(S.stream || S.serverActive);
+  const pauseText = S.paused ? "Resume screenshare" : "Pause screenshare";
+  const muteText = S.audioOn ? "Mute all" : "Unmute all";
+  const handsText = S.handsOn ? "Disable hands" : "Enable hands";
+  for (const id of ["pauseBtn", "miniPause"]) {
+    $(id).textContent = pauseText;
+    $(id).disabled = !live;
+    $(id).classList.toggle("primary", S.paused);
+    $(id).classList.toggle("ghost", !S.paused);
+  }
+  for (const id of ["muteAllBtn", "miniAudio"]) {
+    $(id).textContent = muteText;
+    $(id).disabled = !S.code;
+    $(id).classList.toggle("danger", !S.audioOn);
+    $(id).classList.toggle("ghost", S.audioOn);
+  }
+  for (const id of ["handsQuickBtn", "miniHands"]) {
+    $(id).textContent = handsText;
+    $(id).disabled = !S.code;
+  }
+  if (S.paused && live) setBadge("Paused", "warn");
+}
+function renderBroadcastUiInner() {
   if (S.stream) {
     setBadge("Live", "live");
     $("startBtn").disabled = true;
@@ -326,11 +362,33 @@ async function stopBroadcast() {
     await api("/api/broadcast/stop", { method: "POST", body: { code: S.code } }).catch(() => {});
   }
   S.serverActive = false;
+  S.paused = false;
   renderBroadcastUi();
 }
 
 $("qualitySel").addEventListener("change", () => {
   if (S.stream) showError("Quality changes apply the next time you start sharing.");
+});
+const togglePause = () => send({ type: "pause", on: !S.paused });
+const toggleMuteAll = () => send({ type: "audio:global", enabled: !S.audioOn });
+const toggleHands = () => send({ type: "hands:enable", on: !S.handsOn });
+$("pauseBtn").addEventListener("click", togglePause);
+$("miniPause").addEventListener("click", togglePause);
+$("muteAllBtn").addEventListener("click", toggleMuteAll);
+$("miniAudio").addEventListener("click", toggleMuteAll);
+$("handsQuickBtn").addEventListener("click", toggleHands);
+$("miniHands").addEventListener("click", toggleHands);
+$("miniStop").addEventListener("click", stopBroadcast);
+$("miniLower").addEventListener("click", () => send({ type: "hands:lower" }));
+
+let ctlWin = null;
+$("popCtlBtn").addEventListener("click", async () => {
+  if (ctlWin) return ctlWin.close();
+  if (!canPopout()) return showError("Pop-out needs a recent Chrome or Edge on a computer.");
+  try {
+    ctlWin = await openPopout([$("miniPanel")], { width: 360, height: 200, onClose: () => { ctlWin = null; $("popCtlBtn").textContent = "Pop out controls"; } });
+    $("popCtlBtn").textContent = "Close pop-out";
+  } catch (err) { showError("Could not open the pop-out window."); }
 });
 $("startBtn").addEventListener("click", startBroadcast);
 $("stopBtn").addEventListener("click", stopBroadcast);
@@ -363,6 +421,9 @@ function renderInteract(s) {
   $("handsCount").textContent = `${s.handsRaised || 0} ${s.handsRaised === 1 ? "HAND" : "HANDS"} RAISED`;
   $("lowerHandsBtn").disabled = !S.code || !(s.handsRaised > 0);
   $("audioAllBtn").textContent = S.audioOn ? "Disable audio" : "Enable audio";
+  $("miniHandsCount").textContent = $("handsCount").textContent;
+  $("miniLower").disabled = $("lowerHandsBtn").disabled;
+  renderQuickControls();
 
   const p = s.poll;
   $("endPollBtn").disabled = !(p && p.open);
