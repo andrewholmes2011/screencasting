@@ -39,4 +39,4 @@ npm run deploy
 - New UI: dark grid, mono labels, red accent, list rows with status pills.
 
 ## Still to verify / known limits
-Not run against a live Cloudflare account. Check `src/sfu.ts` paths against the current Realtime SFU docs. Password-only auth (consider Cloudflare Access), no login rate limit, and `/api/sfu/answer` does not tie a session to a viewer.
+Not run against a live Cloudflare account. Stream quality (teacher Broadcast tab) defaults to the lowest-delay preset. Check `src/sfu.ts` paths against the current Realtime SFU docs. Password-only auth (consider Cloudflare Access), no login rate limit, and `/api/sfu/answer` does not tie a session to a viewer.

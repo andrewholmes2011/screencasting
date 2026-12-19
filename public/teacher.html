@@ -63,6 +63,13 @@
               <strong id="accessCode">—</strong>
               <small id="joinLink"></small>
             </div>
+            <label style="margin-top:14px">Stream quality
+              <select id="qualitySel">
+                <option value="fast" selected>Lowest delay (720p, 30 fps)</option>
+                <option value="balanced">Balanced (1080p, 30 fps)</option>
+                <option value="sharp">Sharp text (1080p, slower, more delay)</option>
+              </select>
+            </label>
             <div class="actions">
               <button id="startBtn" class="btn primary" type="button" disabled>Start screen sharing</button>
               <button id="stopBtn" class="btn danger" type="button" disabled>End broadcast</button>

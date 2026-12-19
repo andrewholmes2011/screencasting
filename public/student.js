@@ -155,7 +155,7 @@ async function subscribe() {
   applyMute();
 
   pc.ontrack = (e) => {
-    if ("jitterBufferTarget" in e.receiver) e.receiver.jitterBufferTarget = 0;
+    lowDelay(e.receiver);
     S.media.addTrack(e.track);
     setLive("Live", "live");
     $("video").play().catch(() => {});
@@ -188,6 +188,31 @@ async function subscribe() {
     scheduleResubscribe(3000);
   }
 }
+
+// Ask the browser to play frames as soon as they arrive instead of smoothing them with a buffer.
+function lowDelay(receiver) {
+  try { if ("jitterBufferTarget" in receiver) receiver.jitterBufferTarget = 0; } catch { /* unsupported */ }
+  try { if ("playoutDelayHint" in receiver) receiver.playoutDelayHint = 0; } catch { /* unsupported */ }
+}
+
+// Every 2 seconds: keep the low-delay hints applied and show the current buffer + network delay.
+let lastJb = null;
+setInterval(async () => {
+  const pc = S.pc;
+  if (!pc || pc.connectionState !== "connected") { $("latency").textContent = ""; lastJb = null; return; }
+  pc.getReceivers().forEach(lowDelay);
+  try {
+    let jb = null, rtt = null;
+    (await pc.getStats()).forEach((r) => {
+      if (r.type === "inbound-rtp" && r.kind === "video") jb = { d: r.jitterBufferDelay, n: r.jitterBufferEmittedCount };
+      if (r.type === "candidate-pair" && r.state === "succeeded" && r.currentRoundTripTime != null) rtt = r.currentRoundTripTime;
+    });
+    let bufMs = null;
+    if (jb && lastJb && jb.n > lastJb.n) bufMs = ((jb.d - lastJb.d) / (jb.n - lastJb.n)) * 1000;
+    lastJb = jb;
+    if (bufMs != null) $("latency").textContent = `~${Math.round(bufMs + (rtt ?? 0) * 500)} ms`;
+  } catch { /* stats unavailable */ }
+}, 2000);
 
 // ---------- polls and hands ----------
 function sendMsg(obj) { if (S.ws && S.ws.readyState === WebSocket.OPEN) S.ws.send(JSON.stringify(obj)); }

@@ -13,8 +13,8 @@ async function api(path, { method = "GET", body } = {}) {
   return data;
 }
 
-// The Realtime SFU needs complete SDP, so wait for ICE gathering (with a timeout).
-function waitForIce(pc, timeoutMs = 3000) {
+// Give ICE a moment to gather host candidates, but never hold up the connection for long.
+function waitForIce(pc, timeoutMs = 400) {
   return new Promise((resolve) => {
     if (pc.iceGatheringState === "complete") return resolve();
     const finish = () => {

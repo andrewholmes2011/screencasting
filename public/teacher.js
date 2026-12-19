@@ -6,6 +6,13 @@ const S = {
   force: false, serverActive: false,
   handsOn: false, audioOn: true, manage: false, last: null,
 };
+// Quality presets. "fast" keeps the delay lowest: lower resolution, lower bitrate, and the encoder
+// drops frames or resolution under load instead of queueing them.
+const QUALITY = {
+  fast:     { w: 1280, h: 720,  fps: 30, video: 2_500_000, hint: "motion", degrade: "maintain-framerate" },
+  balanced: { w: 1920, h: 1080, fps: 30, video: 4_000_000, hint: "motion", degrade: "balanced" },
+  sharp:    { w: 1920, h: 1080, fps: 30, video: 6_000_000, hint: "detail", degrade: "maintain-resolution" },
+};
 const TABS = ["broadcast", "interact", "devices", "classrooms", "teachers"];
 
 function showError(msg) { $("errorBox").textContent = msg || ""; }
@@ -227,10 +234,11 @@ async function startBroadcast() {
   if (!navigator.mediaDevices?.getDisplayMedia) {
     return showError("This browser or connection can't share the screen. Use a current Chrome, Edge or Firefox over HTTPS.");
   }
+  const q = QUALITY[$("qualitySel").value] || QUALITY.fast;
   let stream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 30, max: 30 } },
+      video: { width: { ideal: q.w, max: q.w }, height: { ideal: q.h, max: q.h }, frameRate: { ideal: q.fps, max: q.fps } },
       audio: true,
     });
   } catch {
@@ -241,7 +249,7 @@ async function startBroadcast() {
   setBadge("Starting…", "warn");
 
   const videoTrack = stream.getVideoTracks()[0];
-  videoTrack.contentHint = "detail";
+  videoTrack.contentHint = q.hint;
   const audioTrack = stream.getAudioTracks()[0] || null;
   if (!audioTrack) showError("No sound is being shared. To include sound, start again and tick “Share audio” in the picker.");
 
@@ -252,6 +260,9 @@ async function startBroadcast() {
     const audioTx = audioTrack ? pc.addTransceiver(audioTrack, { direction: "sendonly", streams: [stream] }) : null;
 
     await pc.setLocalDescription(await pc.createOffer());
+    // Set bitrate and priority now so the very first frames already obey them.
+    await applySenderSettings(videoTx, q.video, q.degrade, q.fps);
+    if (audioTx) await applySenderSettings(audioTx, 96_000, "maintain-framerate");
     await waitForIce(pc);
 
     const pub = await api("/api/sfu/publish", {
@@ -260,8 +271,8 @@ async function startBroadcast() {
     });
     await pc.setRemoteDescription(pub.sessionDescription);
 
-    await applySenderSettings(videoTx, 8_000_000, "maintain-resolution");
-    if (audioTx) await applySenderSettings(audioTx, 128_000, "maintain-framerate");
+    await applySenderSettings(videoTx, q.video, q.degrade, q.fps);
+    if (audioTx) await applySenderSettings(audioTx, 96_000, "maintain-framerate");
 
     await api("/api/broadcast/start", {
       method: "POST",
@@ -292,11 +303,12 @@ async function startBroadcast() {
 }
 
 // Bitrate and priority must be set after negotiation, once the encoder parameters exist.
-async function applySenderSettings(tx, maxBitrate, degradation) {
+async function applySenderSettings(tx, maxBitrate, degradation, maxFramerate) {
   try {
     const params = tx.sender.getParameters();
     if (!params.encodings || !params.encodings.length) params.encodings = [{}];
     params.encodings[0].maxBitrate = maxBitrate;
+    if (maxFramerate) params.encodings[0].maxFramerate = maxFramerate;
     params.encodings[0].priority = "high";
     params.encodings[0].networkPriority = "high";
     params.degradationPreference = degradation;
@@ -317,6 +329,9 @@ async function stopBroadcast() {
   renderBroadcastUi();
 }
 
+$("qualitySel").addEventListener("change", () => {
+  if (S.stream) showError("Quality changes apply the next time you start sharing.");
+});
 $("startBtn").addEventListener("click", startBroadcast);
 $("stopBtn").addEventListener("click", stopBroadcast);
 $("fullscreenBtn").addEventListener("click", () => {
